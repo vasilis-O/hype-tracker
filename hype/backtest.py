@@ -50,6 +50,34 @@ def ladder_trades(df, events, ticker, targets, fractions, stop, max_days, cost):
     return trades
 
 
+def short_trades(df, events, ticker, stop_up, target_down, max_days, cost=0.002, borrow=0.20):
+    """Short at next open; cover if price rises `stop_up` (stop), falls `target_down`, or after max_days.
+    `borrow` is the yearly cost of borrowing the shares (hyped stocks are expensive to borrow)."""
+    out, free_from = [], 0
+    o, h, l, c = (df[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
+    for d in events:
+        i = df.index.get_loc(d) + 1
+        if i >= len(df) or i < free_from:
+            continue
+        e, stop, tgt = o[i], o[i] * (1 + stop_up), o[i] * (1 - target_down)
+        last = min(i + max_days, len(df)) - 1
+        cover, j = None, i
+        for j in range(i, last + 1):
+            if h[j] >= stop:                      # stop first (conservative)
+                cover = max(o[j], stop)
+                break
+            if l[j] <= tgt:
+                cover = min(o[j], tgt)
+                break
+        if cover is None:
+            cover = c[j]
+        days = j - i + 1
+        net = (e - cover) / e - 2 * cost - borrow / 252 * days
+        out.append(dict(ticker=ticker, signal=d, entry_date=df.index[i], exit_date=df.index[j], net=net))
+        free_from = j + 1
+    return out
+
+
 def simple_trades(df, events, ticker, hold, cost, side="long"):
     """Benchmarks: buy (or short) at next open and close after `hold` days."""
     out, free_from = [], 0

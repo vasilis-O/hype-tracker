@@ -8,8 +8,10 @@ views, detects "hype spikes" in 29 heavily traded retail-favourite stocks from 2
 backtests several ways of trading them against simply holding the S&P 500.
 
 **Short answer:** hype does fade, but by the time it is visible most of the move has already
-happened. None of the strategies tested beat the S&P 500. One finding held up on unseen data:
-**extreme volume spikes mark the top** (10–17% win rate).
+happened. None of the strategies tested beat the S&P 500. Extreme volume spikes tend to mark the
+top, and **shorting** them looked very strong on the original 29 stocks, but on a scan of 3,190
+US-listed companies that edge mostly disappeared: it was largely a meme-stock effect. Only the very
+largest spikes (volume above 25x normal) still showed a modest edge, which now needs a live test.
 
 > Research and education only. This is not investment advice, and the project never posts about or
 > promotes stocks.
@@ -52,6 +54,33 @@ Of six spike features tested, trading volume separated winners from losers most 
 had never seen. Extreme-volume spikes won 17% of the time in the first period and **10%** in the test
 period, against 38–40% for the others. How far attention rose above normal made no difference.
 
+### 4. Shorting extreme spikes looked great, until it was tested more widely
+
+Rules chosen on 2019–2022 only: short at the next open when volume is at least 15x normal, cover at
+−50%, stop at +25%, at most 10 days (0.2% costs per side, 20%/year borrow cost). On the 29 original
+stocks it won 84% of the time in the 2023–2026 test period (+13.8% per trade), beat 100% of
+random-day placebo runs, and 99% of 162 nearby settings were profitable.
+
+The fair test was to apply the **same fixed rule** to every US-listed company with a Wikipedia page
+(3,190 from Wikidata; 1,324 with enough data), excluding the original 29:
+
+| Shorting rule, same exits | Trades | Win rate | Avg trade | 95% range of avg |
+|---|---|---|---|---|
+| Original 29 stocks, volume > 15x | 23 | 74% | +13.8% | +2.6% to +25.2% |
+| **123 new stocks, volume > 15x** | 208 | 50% | **+1.4%** | −1.7% to +4.5% |
+| New stocks, random days (placebo) | – | – | −1.9% | – |
+| New stocks, volume > 5x | 788 | 46% | −1.2% | −2.3% to 0.0% |
+| New stocks, volume > 10x | 344 | 47% | −0.9% | −3.1% to +1.3% |
+| New stocks, volume > 25x | 114 | 55% | +5.3% | +0.6% to +9.9% |
+
+- **The headline result did not generalise.** On new stocks the 15x rule is close to a coin flip, and
+  as a portfolio (10% per trade) it made +7.0%/year with a −32% worst drop, against +14.8%/year for
+  the S&P 500.
+- **A weaker, real-looking pattern remains:** the bigger the volume spike, the better the short,
+  step by step, and the 25x group was positive in both 2019–22 (+6.5%, 68 trades) and 2023–26
+  (+4.8%, 44 trades) across 76 different stocks. But this threshold was picked **after** seeing the
+  results, so it has to be confirmed on new data before it means anything.
+
 ### What a trade looks like
 
 ![GameStop example](docs/example_gme.png)
@@ -79,14 +108,18 @@ period, against 38–40% for the others. How far attention rose above normal mad
 - **Small, clustered sample:** 165 trades, a quarter of them in just five months (22 in January–February
   2021 alone), so the trades are not independent.
 - **Wikipedia is a proxy** for social-media attention, not a direct measure.
-- **Daily data** cannot show the order of moves within a day; shorting costs are ignored.
+- **Daily data** cannot show the order of moves within a day. Short trades include a flat 20%/year
+  borrow cost, but hard-to-borrow fees on hyped stocks can be far higher, and some cannot be shorted
+  at all.
+- **The wide scan** only includes companies that are listed today and have an English Wikipedia page,
+  so it still misses delisted stocks.
 
 ## Next steps
 
-1. **Catch hype earlier:** use the acceleration of attention before the big price move.
-2. **Fade only extreme-volume spikes**, with a stop to cap squeeze losses.
-3. **Scan a wide, unbiased universe**, including delisted stocks.
-4. **Paper-trade the signals live** for several months before risking any money.
+1. **Paper-trade the 25x-volume short signal live** for several months: the only honest test of a
+   threshold chosen after looking at the data.
+2. **Add delisted stocks** to the wide scan to remove survivorship bias.
+3. **Catch hype earlier:** use the acceleration of attention before the big price move.
 
 ## Run it yourself
 
@@ -96,6 +129,9 @@ python3 -m venv .venv
 .venv/bin/python run.py              # downloads data, backtests, builds output/dashboard.html
 .venv/bin/python analyze.py          # what predicts winning trades + robustness checks
 .venv/bin/python run.py --images     # also re-exports the README charts (needs Google Chrome)
+.venv/bin/python experiments.py      # strategy variants: choose on 2019-22, test on 2023-26
+.venv/bin/python download_wide.py    # wide scan data: ~3,200 US stocks (about 2 hours, resumable)
+.venv/bin/python wide_test.py        # fixed short rule on the wide scan, placebo, dose-response
 ```
 
 Open `output/dashboard.html` for the full interactive dashboard. All settings (stock list, spike
@@ -110,6 +146,9 @@ thresholds, exit ladder, costs) are in [`hype/config.py`](hype/config.py).
 | `hype/dashboard.py` | Interactive HTML dashboard |
 | `run.py` | Runs the full pipeline |
 | `analyze.py` | Feature analysis, out-of-sample test, bootstrap |
+| `experiments.py` | Strategy variants with a train/test split |
+| `download_wide.py` | Builds the wide universe from Wikidata and downloads its data |
+| `wide_test.py` | Tests the fixed short rule on stocks it was not designed on |
 
 ## Authors
 

@@ -15,14 +15,18 @@ HEADERS = {"User-Agent": "HypeTrackerResearch/0.1 (student research project)"}
 
 
 def _get(url, **kw):
-    """GET with polite retries when Wikipedia says we're going too fast (HTTP 429)."""
+    """GET with polite retries on rate limits (HTTP 429) and network drops."""
     for attempt in range(8):
-        r = requests.get(url, headers=HEADERS, timeout=30, **kw)
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=30, **kw)
+        except (requests.ConnectionError, requests.Timeout):
+            time.sleep(min(2 ** attempt, 60))  # network blip (e.g. laptop slept): wait and retry
+            continue
         if r.status_code != 429:
             r.raise_for_status()
             return r
         time.sleep(2 ** attempt)
-    r.raise_for_status()
+    raise RuntimeError(f"gave up after 8 tries: {url}")
 
 
 def _resolve_titles(titles: list) -> dict:
