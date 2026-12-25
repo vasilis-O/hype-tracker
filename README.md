@@ -1,5 +1,7 @@
 # Hype Tracker: can you profit from retail hype before it fades?
 
+**A Halcyon Research project**
+
 When a stock suddenly goes viral, newer traders pile in and the price spikes. The idea behind this
 project: **buy the spike, sell in steps on the way up, and get out before the speculation unwinds.**
 
